@@ -53,8 +53,8 @@ A security audit revealed two related weaknesses in transport security:
 **Decision.** `WishlistSchema.imageSrc` (create/update of a wishlist) now accepts, in addition to HTTPS URLs and empty strings:
 
 - `data:image/<subtype>;base64,<payload>` where `<subtype>` is not SVG,
-- total length ≤ 200,000 chars (≈ 150 KB decoded), matching the 200×200 client-side cap.
+- total length ≤ 100,000 chars (~75 KB decoded). The cap is transport-aligned with the Express/body-parser default JSON limit (100 KiB) — a larger cap would be unreachable for legitimate payloads and would move the rejection from a clean 400 (Zod) to a transport-level 413/500.
 
-**Why this is safe.** Writes require authenticated users (JWT guard) and are globally rate-limited; the MIME whitelist excludes SVG (script container / XSS vector); the base64 charset whitelist leaves no way to smuggle markup; the size cap bounds DB rows and payloads. `WishlistItemSchema.imageSrc` stays HTTPS-only — item images come from the SSRF-validated metadata pipeline, not from user file uploads.
+**Why this is safe.** Writes require authenticated users (JWT guard) and are globally rate-limited; the MIME whitelist excludes SVG (script container / XSS vector); the base64 charset whitelist leaves no way to smuggle markup; the size cap bounds DB rows and payloads. A pixel cap (200×200) does not bound bytes — high-entropy PNGs at 200×200 can reach ~215k chars and are intentionally rejected; client-side re-encode/downscale of uploaded files is the documented follow-up. `WishlistItemSchema.imageSrc` stays HTTPS-only — item images come from the SSRF-validated metadata pipeline, not from user file uploads.
 
 **Alternatives considered.** A dedicated file-upload endpoint with object storage: proper long-term solution, over-engineered for the current scale (single-instance SQLite). Frontend-only workaround (host images externally): breaks the self-contained product flow. Rejected both.

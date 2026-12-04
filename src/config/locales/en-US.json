@@ -220,7 +220,8 @@
       "image-file": {
         "label": "Image-File",
         "error-requried": "Image-File is required.",
-        "error-image-size": "Height and Width must not exceed 200px."
+        "error-image-size": "Height and Width must not exceed 200px.",
+        "error-svg": "SVG files are not supported."
       },
       "submit": {
         "text": "Save"

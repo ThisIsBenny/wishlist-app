@@ -227,12 +227,25 @@ describe('Wishlist DTOs', () => {
       expect(result.success).toBe(false)
     })
 
+    it('should accept a data URL exactly at the size limit (transport-aligned)', () => {
+      const prefix = 'data:image/jpeg;base64,' // 23 chars
+      const withBoundaryDataUrl = {
+        title: 'New Wishlist',
+        slugUrlText: 'new-wishlist',
+        public: true,
+        imageSrc: prefix + 'A'.repeat(100_000 - prefix.length),
+      }
+
+      const result = CreateWishlistSchema.safeParse(withBoundaryDataUrl)
+      expect(result.success).toBe(true)
+    })
+
     it('should reject data URLs above the inline image size limit', () => {
       const withOversizedDataUrl = {
         title: 'New Wishlist',
         slugUrlText: 'new-wishlist',
         public: true,
-        imageSrc: 'data:image/jpeg;base64,' + 'A'.repeat(200_001),
+        imageSrc: 'data:image/jpeg;base64,' + 'A'.repeat(100_001),
       }
 
       const result = CreateWishlistSchema.safeParse(withOversizedDataUrl)

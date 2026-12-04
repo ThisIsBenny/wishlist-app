@@ -220,7 +220,8 @@
       "image-file": {
         "label": "Bild-Datei",
         "error-requried": "Bild-Datei wird benötigt.",
-        "error-image-size": "Höhe und Breite dürfen 200px nicht überschreiten."
+        "error-image-size": "Höhe und Breite dürfen 200px nicht überschreiten.",
+        "error-svg": "SVG-Dateien werden nicht unterstützt."
       },
       "submit": {
         "text": "Speichern"

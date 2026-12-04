@@ -190,6 +190,35 @@ describe('WishlistController (e2e)', () => {
       expect(response.body.imageSrc).toBe(imageSrc)
     })
 
+    it('should update wishlist with a near-limit image data URL (below transport limit)', async () => {
+      const slug = 'update-imgcap-' + Date.now()
+      const prefix = 'data:image/jpeg;base64,' // 23 chars
+      const imageSrc = prefix + 'A'.repeat(100_000 - prefix.length)
+
+      const createResponse = await request(app.getHttpServer())
+        .post('/api/wishlist')
+        .set('Cookie', getCookies())
+        .send({ title: 'Original', slugUrlText: slug, public: true })
+
+      const wishlistId = createResponse.body.id
+
+      // Asserts the data-URL cap stays inside the Express JSON body limit
+      // (body-parser default 100 KiB): 100k-char URL + small fields < 100 KiB.
+      const response = await request(app.getHttpServer())
+        .put(`/api/wishlist/${wishlistId}`)
+        .set('Cookie', getCookies())
+        .send({
+          title: 'Updated',
+          slugUrlText: slug,
+          public: true,
+          description: '',
+          imageSrc,
+        })
+
+      expect(response.status).toBe(200)
+      expect(response.body.imageSrc).toBe(imageSrc)
+    })
+
     it('should reject update payload with unrecognized keys', async () => {
       const slug = 'update-extra-' + Date.now()
 

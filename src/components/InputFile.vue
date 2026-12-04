@@ -81,6 +81,13 @@ const props = defineProps({
 const { value, errorMessage, setErrors } = useField(props.name, undefined, {})
 
 const convertBase64 = (file: File): Promise<string | null> => {
+  // Mirror the backend whitelist: SVG is an XSS vector outside <img> and is
+  // rejected by the API — fail early with a clear field error instead of a
+  // generic "saving failed" toast after the 400.
+  if (file.type === 'image/svg+xml') {
+    setErrors([t('components.form-wishlist.image-file.error-svg')])
+    return Promise.resolve(null)
+  }
   return new Promise((resolve, reject) => {
     const fileReader = new FileReader()
     fileReader.readAsDataURL(file)

@@ -1,10 +1,15 @@
 import { z } from 'zod'
 import { createZodDto } from 'nestjs-zod'
 
-// Inline profile images (FilePicker → FileReader.readAsDataURL) are capped at
-// 200x200 px client-side (InputFile.vue); 200k chars of base64 ≈ 150 KB decoded.
+// Inline profile images (InputFile.vue) are capped client-side at 200x200 px —
+// a pixel cap does NOT bound bytes, so this URL cap is transport-aligned:
+// Express parses JSON bodies up to the body-parser default of 100 KiB
+// (102,400 B); ~100k chars keeps the whole payload below that, so oversized
+// uploads get a clean 400 instead of a transport-level 413/500.
+// High-entropy 200x200 PNGs (~215k chars) exceed it on purpose — client-side
+// re-encode/downscale is the proper follow-up.
 // SVG is excluded (script-containing markup is an XSS vector outside <img>).
-const MAX_IMAGE_DATA_URL_LENGTH = 200_000
+const MAX_IMAGE_DATA_URL_LENGTH = 100_000
 const isValidImageSrc = (val: string): boolean =>
   val === '' ||
   /^https:\/\/.+/.test(val) ||
