@@ -19,7 +19,7 @@ A simple webapp to manage your wishlists. Share them with friends and family, an
 - **User Accounts**: Register and log in with email/password or OpenID Connect
 - **Multiple Wishlists**: Create and manage unlimited wishlists
 - **Open Graph Metadata**: Automatically fetch title, description and images from product URLs
-- **Public/Private Lists**: Control which lists appear on the homepage
+- **Public/Private Lists**: Private lists stay off the homepage; anyone with the list link can view it and mark items as bought — see [ADR-003](docs/decisions/adr-003-unlisted-lists-capability-url.md)
 - **Item Tracking**: Mark items as purchased to prevent duplicate gifts
 - **Dark Mode**: Built-in dark theme support
 - **i18n**: Available in English and German
