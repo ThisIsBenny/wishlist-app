@@ -30,7 +30,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `VITE_API_BASEURL=/api npm run build && JWT_SECRET=test-jwt-secret-at-least-32-characters-long!! PORT=${port} node dist/api/main.js`,
+    command: `VITE_API_BASEURL=/api npm run build && NODE_ENV=test JWT_SECRET=test-jwt-secret-at-least-32-characters-long!! PORT=${port} node dist/api/main.js`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 300 * 1000,

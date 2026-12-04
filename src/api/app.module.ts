@@ -20,13 +20,19 @@ import { ConfigModule } from '@nestjs/config'
       load: [configuration],
       isGlobal: true,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000,
-        limit: 100,
-        blockDuration: 60000,
-      },
-    ]),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60000,
+          limit: 100,
+          blockDuration: 60000,
+        },
+      ],
+      // The Playwright webServer runs with NODE_ENV=test: parallel e2e
+      // specs register many accounts within a minute and the 3/min
+      // register throttle would reject half of them.
+      skipIf: () => process.env.NODE_ENV === 'test',
+    }),
     DatabaseModule,
     MigrationModule,
     AuthModule,

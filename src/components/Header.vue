@@ -14,7 +14,11 @@
     <div @click="() => toggleDark()">
       <IconLightDark class="h-6 w-6 cursor-pointer fill-current" />
     </div>
-    <div v-if="isAuthenticated" @click="() => logout()">
+    <div
+      v-if="isAuthenticated"
+      data-testid="logout-button"
+      @click="() => logout()"
+    >
       <IconLogout class="h-6 w-6 cursor-pointer fill-current"></IconLogout>
     </div>
     <router-link to="/login" v-else>

@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test'
 
-const TEST_EMAIL = `upload-test-${Date.now()}@example.com`
+// Tests run fullyParallel — each needs its own account (register throttling
+// and duplicate-email 409s otherwise).
+const makeEmail = (): string =>
+  `upload-test-${Date.now()}-${Math.floor(Math.random() * 1_000_000)}@example.com`
 const TEST_PASSWORD = 'TestPass123!'
 
 test.describe('Profile image upload', () => {
@@ -8,7 +11,7 @@ test.describe('Profile image upload', () => {
     page,
   }) => {
     await page.goto('/register')
-    await page.locator('input[type="email"]').fill(TEST_EMAIL)
+    await page.locator('input[type="email"]').fill(makeEmail())
     await page.locator('input[type="password"]').fill(TEST_PASSWORD)
     // Note: ButtonBase renders <button> without a type attribute, so
     // [type="submit"] selectors never match — scope by form instead.
@@ -51,7 +54,7 @@ test.describe('Profile image upload', () => {
     page,
   }) => {
     await page.goto('/register')
-    await page.locator('input[type="email"]').fill(TEST_EMAIL)
+    await page.locator('input[type="email"]').fill(makeEmail())
     await page.locator('input[type="password"]').fill(TEST_PASSWORD)
     await page.getByRole('button', { name: /create account/i }).click()
     await page.waitForURL('/', { timeout: 10000 })

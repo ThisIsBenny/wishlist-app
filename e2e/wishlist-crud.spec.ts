@@ -8,7 +8,11 @@ test.describe('Wishlist CRUD', () => {
     await page.goto('/register')
     await page.locator('input[type="email"]').fill(TEST_EMAIL)
     await page.locator('input[type="password"]').fill(TEST_PASSWORD)
-    await page.locator('button[type="submit"]').click()
+    // ButtonBase renders <button> w/o a type attribute: [type="submit"]
+    // selectors never match — use role-based selectors instead.
+    await page
+      .getByRole('button', { name: /create account|konto erstellen/i })
+      .click()
     await page.waitForURL('/', { timeout: 10000 })
 
     await page.goto('/create-wishlist')

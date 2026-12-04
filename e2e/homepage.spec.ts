@@ -16,9 +16,7 @@ test.describe('Homepage', () => {
   })
 
   test('should load API data successfully', async ({ page }) => {
-    const response = await page.request.get(
-      'http://localhost:5000/api/wishlist'
-    )
+    const response = await page.request.get('/api/wishlist')
     expect(response.ok()).toBeTruthy()
 
     const data = await response.json()
