@@ -26,9 +26,14 @@ const createWishlist = async (wishlist: Wishlist): Promise<void> => {
 }
 const updateWishlist = async (updatedData: Wishlist): Promise<void> => {
   const id = state.value?.id
+  // PUT expects exactly the updatable fields — spreading the whole state
+  // object would send id/items/etc. and fail strict Zod validation.
   const payload = {
-    ...state.value,
-    ...updatedData,
+    title: updatedData.title ?? state.value?.title ?? '',
+    slugUrlText: updatedData.slugUrlText ?? state.value?.slugUrlText ?? '',
+    public: updatedData.public ?? state.value?.public ?? false,
+    description: updatedData.description ?? state.value?.description ?? '',
+    imageSrc: updatedData.imageSrc ?? state.value?.imageSrc ?? '',
   }
   const { data, error } = await useFetch(`/wishlist/${id}`).put(payload).json()
   if (error.value) {

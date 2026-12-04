@@ -108,6 +108,18 @@ describe('Wishlist DTOs', () => {
       const result = WishlistItemSchema.safeParse(invalidItem)
       expect(result.success).toBe(false)
     })
+
+    it('should reject inline data URLs for item imageSrc (HTTPS only)', () => {
+      const itemWithDataUrl = {
+        id: 1,
+        title: 'Test Item',
+        imageSrc: 'data:image/jpeg;base64,' + 'A'.repeat(1000),
+        wishlistId: 'test-123',
+      }
+
+      const result = WishlistItemSchema.safeParse(itemWithDataUrl)
+      expect(result.success).toBe(false)
+    })
   })
 
   describe('CreateWishlistSchema', () => {
@@ -178,6 +190,54 @@ describe('Wishlist DTOs', () => {
       const result = CreateWishlistSchema.safeParse(emptySlug)
       expect(result.success).toBe(false)
     })
+
+    it('should accept inline image data URLs', () => {
+      const withDataUrl = {
+        title: 'New Wishlist',
+        slugUrlText: 'new-wishlist',
+        public: true,
+        imageSrc: 'data:image/jpeg;base64,' + 'A'.repeat(1000),
+      }
+
+      const result = CreateWishlistSchema.safeParse(withDataUrl)
+      expect(result.success).toBe(true)
+    })
+
+    it('should reject non-image data URLs', () => {
+      const withHtmlDataUrl = {
+        title: 'New Wishlist',
+        slugUrlText: 'new-wishlist',
+        public: true,
+        imageSrc: 'data:text/html;base64,' + 'A'.repeat(1000),
+      }
+
+      const result = CreateWishlistSchema.safeParse(withHtmlDataUrl)
+      expect(result.success).toBe(false)
+    })
+
+    it('should reject SVG data URLs (XSS vector)', () => {
+      const withSvgDataUrl = {
+        title: 'New Wishlist',
+        slugUrlText: 'new-wishlist',
+        public: true,
+        imageSrc: 'data:image/svg+xml;base64,' + 'A'.repeat(1000),
+      }
+
+      const result = CreateWishlistSchema.safeParse(withSvgDataUrl)
+      expect(result.success).toBe(false)
+    })
+
+    it('should reject data URLs above the inline image size limit', () => {
+      const withOversizedDataUrl = {
+        title: 'New Wishlist',
+        slugUrlText: 'new-wishlist',
+        public: true,
+        imageSrc: 'data:image/jpeg;base64,' + 'A'.repeat(200_001),
+      }
+
+      const result = CreateWishlistSchema.safeParse(withOversizedDataUrl)
+      expect(result.success).toBe(false)
+    })
   })
 
   describe('UpdateWishlistSchema', () => {
@@ -232,6 +292,19 @@ describe('Wishlist DTOs', () => {
 
       const result = UpdateWishlistSchema.safeParse(withItems)
       expect(result.success).toBe(false)
+    })
+
+    it('should parse full wishlist update with inline image data URL', () => {
+      const withDataUrl = {
+        title: 'Updated Title',
+        slugUrlText: 'updated-slug',
+        public: false,
+        description: 'New description',
+        imageSrc: 'data:image/png;base64,' + 'iVBORw0KGgo=',
+      }
+
+      const result = UpdateWishlistSchema.safeParse(withDataUrl)
+      expect(result.success).toBe(true)
     })
   })
 

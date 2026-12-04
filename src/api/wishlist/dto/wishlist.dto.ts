@@ -1,6 +1,16 @@
 import { z } from 'zod'
 import { createZodDto } from 'nestjs-zod'
 
+// Inline profile images (FilePicker → FileReader.readAsDataURL) are capped at
+// 200x200 px client-side (InputFile.vue); 200k chars of base64 ≈ 150 KB decoded.
+// SVG is excluded (script-containing markup is an XSS vector outside <img>).
+const MAX_IMAGE_DATA_URL_LENGTH = 200_000
+const isValidImageSrc = (val: string): boolean =>
+  val === '' ||
+  /^https:\/\/.+/.test(val) ||
+  (val.length <= MAX_IMAGE_DATA_URL_LENGTH &&
+    /^data:image\/(?!svg)[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(val))
+
 export const WishlistItemSchema = z.object({
   id: z.number(),
   title: z.string().min(1),
@@ -33,12 +43,9 @@ export const WishlistSchema = z.object({
   title: z.string().min(1),
   slugUrlText: z.string().min(1),
   description: z.string().default(''),
-  imageSrc: z
-    .string()
-    .default('')
-    .refine((val) => val === '' || /^https:\/\/.+/.test(val), {
-      message: 'Only HTTPS image URLs are allowed',
-    }),
+  imageSrc: z.string().default('').refine(isValidImageSrc, {
+    message: 'Only HTTPS image URLs or inline image data URLs are allowed',
+  }),
   createdAt: z.string(),
   updatedAt: z.string(),
   items: z.array(WishlistItemSchema).default([]),

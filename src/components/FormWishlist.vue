@@ -94,10 +94,13 @@ const { handleSubmit, meta } = useForm({
 
 const onSubmit = handleSubmit((values) => {
   values.imageSrc = values.imageFile || values.imageSrc
+  // imageFile is input-only: never send it to the API (strict Zod schemas
+  // reject unrecognized keys). The data URL already lives in imageSrc.
+  const { imageFile: _imageFile, ...payload } = values
   if (props.wishlist?.id) {
-    emits('update', values)
+    emits('update', payload)
   } else {
-    emits('create', values)
+    emits('create', payload)
   }
 })
 </script>

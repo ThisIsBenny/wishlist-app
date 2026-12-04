@@ -40,12 +40,12 @@ describe('WishlistController (e2e)', () => {
       .send({ email, password })
 
     const cookies = loginResponse.headers['set-cookie']
-    const cookieArray = Array.isArray(cookies)
-      ? cookies
-      : [cookies]
+    const cookieArray = Array.isArray(cookies) ? cookies : [cookies]
 
-    jwtCookie = cookieArray.find((c: string) => c.startsWith('access_token=')) || ''
-    sessionExpiryCookie = cookieArray.find((c: string) => c.startsWith('session_expiry=')) || ''
+    jwtCookie =
+      cookieArray.find((c: string) => c.startsWith('access_token=')) || ''
+    sessionExpiryCookie =
+      cookieArray.find((c: string) => c.startsWith('session_expiry=')) || ''
   })
 
   afterEach(() => {
@@ -120,6 +120,23 @@ describe('WishlistController (e2e)', () => {
       expect(response.body.description).toBe('')
       expect(response.body.imageSrc).toBe('')
     })
+
+    it('should create wishlist with inline image data URL', async () => {
+      const slug = 'create-img-' + Date.now()
+      const imageSrc = 'data:image/jpeg;base64,' + 'A'.repeat(1000)
+      const response = await request(app.getHttpServer())
+        .post('/api/wishlist')
+        .set('Cookie', getCookies())
+        .send({
+          title: 'With Inline Image',
+          slugUrlText: slug,
+          public: true,
+          imageSrc,
+        })
+
+      expect(response.status).toBe(201)
+      expect(response.body.imageSrc).toBe(imageSrc)
+    })
   })
 
   describe('PUT /wishlist/:id', () => {
@@ -145,6 +162,59 @@ describe('WishlistController (e2e)', () => {
         })
 
       expect(response.status).toBe(200)
+    })
+
+    it('should update wishlist with inline image data URL', async () => {
+      const slug = 'update-img-' + Date.now()
+      const imageSrc = 'data:image/jpeg;base64,' + 'A'.repeat(1000)
+
+      const createResponse = await request(app.getHttpServer())
+        .post('/api/wishlist')
+        .set('Cookie', getCookies())
+        .send({ title: 'Original', slugUrlText: slug, public: true })
+
+      const wishlistId = createResponse.body.id
+
+      const response = await request(app.getHttpServer())
+        .put(`/api/wishlist/${wishlistId}`)
+        .set('Cookie', getCookies())
+        .send({
+          title: 'Updated',
+          slugUrlText: slug,
+          public: true,
+          description: '',
+          imageSrc,
+        })
+
+      expect(response.status).toBe(200)
+      expect(response.body.imageSrc).toBe(imageSrc)
+    })
+
+    it('should reject update payload with unrecognized keys', async () => {
+      const slug = 'update-extra-' + Date.now()
+
+      const createResponse = await request(app.getHttpServer())
+        .post('/api/wishlist')
+        .set('Cookie', getCookies())
+        .send({ title: 'Original', slugUrlText: slug, public: true })
+
+      const wishlistId = createResponse.body.id
+
+      const response = await request(app.getHttpServer())
+        .put(`/api/wishlist/${wishlistId}`)
+        .set('Cookie', getCookies())
+        .send({
+          id: wishlistId,
+          title: 'Updated',
+          slugUrlText: slug,
+          public: true,
+          description: '',
+          imageSrc: '',
+          items: [],
+          imageFile: 'data:image/jpeg;base64,AAAA',
+        })
+
+      expect(response.status).toBe(400)
     })
   })
 
