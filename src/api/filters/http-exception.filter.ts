@@ -41,6 +41,17 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         message = exception.message
         error = HttpStatus[statusCode] || 'Error'
       }
+    } else if (
+      exception instanceof Error &&
+      (exception.name === 'PayloadTooLargeError' ||
+        (exception as { status?: unknown }).status ===
+          HttpStatus.PAYLOAD_TOO_LARGE)
+    ) {
+      // body-parser rejects oversized bodies before Nest sees the request —
+      // map it to the honest status instead of a generic 500.
+      statusCode = HttpStatus.PAYLOAD_TOO_LARGE
+      message = 'Request body too large'
+      error = 'Payload Too Large'
     } else if (exception instanceof Error) {
       message = exception.message
       this.logger.error(

@@ -1,5 +1,5 @@
 import { computed, ref, unref } from 'vue'
-import { Wishlist, WishlistItem } from '@/types'
+import { Wishlist, WishlistItem, WishlistUpdateInput } from '@/types'
 import { useEditMode } from './useEditMode'
 const { isActive: editModeIsActive } = useEditMode()
 import { useFetch } from './useFetch'
@@ -24,7 +24,9 @@ const createWishlist = async (wishlist: Wishlist): Promise<void> => {
   }
   state.value = <Wishlist>data.value
 }
-const updateWishlist = async (updatedData: Wishlist): Promise<void> => {
+const updateWishlist = async (
+  updatedData: WishlistUpdateInput
+): Promise<void> => {
   const id = state.value?.id
   // PUT expects exactly the updatable fields — spreading the whole state
   // object would send id/items/etc. and fail strict Zod validation.

@@ -245,6 +245,31 @@ describe('WishlistController (e2e)', () => {
 
       expect(response.status).toBe(400)
     })
+
+    it('should return 413 for oversized request bodies', async () => {
+      const slug = 'update-oversize-' + Date.now()
+
+      const createResponse = await request(app.getHttpServer())
+        .post('/api/wishlist')
+        .set('Cookie', getCookies())
+        .send({ title: 'Original', slugUrlText: slug, public: true })
+
+      const wishlistId = createResponse.body.id
+
+      const response = await request(app.getHttpServer())
+        .put(`/api/wishlist/${wishlistId}`)
+        .set('Cookie', getCookies())
+        .send({
+          title: 'Updated',
+          slugUrlText: slug,
+          public: true,
+          description: '',
+          // Exceeds the body-parser JSON limit (100 KiB).
+          imageSrc: 'data:image/jpeg;base64,' + 'A'.repeat(200_000),
+        })
+
+      expect(response.status).toBe(413)
+    })
   })
 
   describe('POST /wishlist/:id/item', () => {

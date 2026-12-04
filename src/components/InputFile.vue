@@ -80,6 +80,32 @@ const props = defineProps({
 
 const { value, errorMessage, setErrors } = useField(props.name, undefined, {})
 
+// Backend cap: wishlist.dto.ts MAX_IMAGE_DATA_URL_LENGTH = 100_000 chars.
+// Leave headroom for the other fields inside the 100 KiB JSON body limit.
+const MAX_IMAGE_DATA_URL_CHARS = 90_000
+const MAX_IMAGE_DIMENSION = 200
+
+// Downscale to the 200x200 thumbnail size and re-encode as JPEG so any
+// source image stays inside the inline data-URL budget (high-entropy PNGs
+// at 200x200 can hit ~215k chars). White background: JPEG has no alpha.
+const reEncodeJpeg = (image: HTMLImageElement): string => {
+  const scale = Math.min(
+    1,
+    MAX_IMAGE_DIMENSION / Math.max(image.width, image.height)
+  )
+  const width = Math.max(1, Math.round(image.width * scale))
+  const height = Math.max(1, Math.round(image.height * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) return ''
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, width, height)
+  context.drawImage(image, 0, 0, width, height)
+  return canvas.toDataURL('image/jpeg', 0.9)
+}
+
 const convertBase64 = (file: File): Promise<string | null> => {
   // Mirror the backend whitelist: SVG is an XSS vector outside <img> and is
   // rejected by the API — fail early with a clear field error instead of a
@@ -96,13 +122,29 @@ const convertBase64 = (file: File): Promise<string | null> => {
     fileReader.onload = () => {
       image.src = fileReader.result as string
       image.onload = function () {
-        const height = image.height
-        const width = image.width
-        if (height > 200 || width > 200) {
+        const rawUrl = fileReader.result as string
+        // Small already-compliant image: keep the original bytes untouched.
+        if (
+          image.width <= MAX_IMAGE_DIMENSION &&
+          image.height <= MAX_IMAGE_DIMENSION &&
+          rawUrl.length <= MAX_IMAGE_DATA_URL_CHARS
+        ) {
+          return resolve(rawUrl)
+        }
+
+        // Otherwise downscale + re-encode; a failed encode surfaces the
+        // existing size error instead of a broken value.
+        let encoded = ''
+        try {
+          encoded = reEncodeJpeg(image)
+        } catch {
+          encoded = ''
+        }
+        if (!encoded || encoded.length > MAX_IMAGE_DATA_URL_CHARS) {
           setErrors([t('components.form-wishlist.image-file.error-image-size')])
           return resolve('')
         }
-        resolve(fileReader.result as string)
+        resolve(encoded)
       }
     }
 
