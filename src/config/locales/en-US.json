@@ -215,7 +215,7 @@
       },
       "image-src": {
         "label": "Image-URL",
-        "error-requried": "Image-URL is required."
+        "error-missing": "Enter an image URL or upload an image file."
       },
       "image-file": {
         "label": "Image-File",

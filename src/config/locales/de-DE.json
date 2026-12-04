@@ -215,7 +215,7 @@
       },
       "image-src": {
         "label": "Bild-URL",
-        "error-requried": "Bild-URL wird benötigt."
+        "error-missing": "Bitte eine Bild-URL eintragen oder eine Bild-Datei hochladen."
       },
       "image-file": {
         "label": "Bild-Datei",

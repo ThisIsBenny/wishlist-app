@@ -23,13 +23,11 @@
       <InputText
         name="imageSrc"
         type="text"
-        required
         :value="wishlist?.imageSrc"
         :label="t('components.form-wishlist.image-src.label')"
       />
       <InputFile
         name="imageFile"
-        required
         :label="t('components.form-wishlist.image-file.label')"
       />
       <InputText
@@ -84,7 +82,16 @@ const schema = object({
   slugUrlText: string()
     .required(t('components.form-wishlist.slug-text.error-requried'))
     .matches(/^[\w-]+$/, t('components.form-wishlist.slug-text.error-regex')),
-  imageSrc: string(),
+  imageSrc: string().test(
+    'image-source',
+    t('components.form-wishlist.image-src.error-missing'),
+    function (value) {
+      // Creating needs one image source (URL or file). Editing exempts the
+      // pair so plain title/slug updates never get stuck on a missing image.
+      if (props.wishlist?.id) return true
+      return Boolean(value || this.parent.imageFile)
+    }
+  ),
   imageFile: string(),
 })
 

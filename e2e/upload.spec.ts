@@ -46,4 +46,36 @@ test.describe('Profile image upload', () => {
     expect(wishlist.imageSrc).toMatch(/^data:image\/jpeg;base64,/)
     expect((wishlist.imageSrc as string).length).toBeLessThan(100_000)
   })
+
+  test('creates a wishlist from a file upload alone (no image URL)', async ({
+    page,
+  }) => {
+    await page.goto('/register')
+    await page.locator('input[type="email"]').fill(TEST_EMAIL)
+    await page.locator('input[type="password"]').fill(TEST_PASSWORD)
+    await page.getByRole('button', { name: /create account/i }).click()
+    await page.waitForURL('/', { timeout: 10000 })
+
+    await page.goto('/create-wishlist')
+
+    const slug = `upload-only-${Date.now()}`
+    await page.locator('input[name="title"]').fill('Upload Only Test')
+    await page.locator('input[name="slugUrlText"]').fill(slug)
+    // Deliberately leave the Image-URL field empty: the file must be enough.
+
+    const screenshot = await page.screenshot()
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles([
+        { name: 'big.png', mimeType: 'image/png', buffer: screenshot },
+      ])
+
+    await page.getByRole('button', { name: /save/i }).click()
+    await page.waitForURL(new RegExp(`/${slug}$`), { timeout: 10000 })
+
+    const response = await page.request.get(`/api/wishlist/${slug}`)
+    expect(response.status()).toBe(200)
+    const wishlist = await response.json()
+    expect(wishlist.imageSrc).toMatch(/^data:image\/jpeg;base64,/)
+  })
 })
